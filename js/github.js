@@ -8,14 +8,17 @@ async function api(path,opt={}){
  const r=await fetch(base+path,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+token(),Accept:opt.accept||'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});
  if(!r.ok){
   const why={401:'Token sai hoặc đã hết hạn.',403:'Token không đủ quyền hoặc đã vượt giới hạn gọi API.',404:'Không tìm thấy repo/file, hoặc token chưa được cấp quyền cho repo này.'}[r.status];
-  const e=new Error(why||'GitHub trả về lỗi '+r.status+'.');e.status=r.status;throw e;
+  let detail='';try{detail=(await r.json()).message||''}catch(x){}
+  const msg=/not accessible by/i.test(detail)?'Token chưa có quyền ghi. Hãy cấp Contents: Read and write cho repo '+CONFIG.repo+'.':why||'GitHub trả về lỗi '+r.status+'.';
+  const e=new Error(msg+(detail?' (GitHub: '+detail+')':''));e.status=r.status;throw e;
  }
  return r.json();
 }
 const read=(file,ref=CONFIG.branch)=>api(`/contents/data/${file}?ref=${ref}`,{accept:'application/vnd.github.raw+json'});
 async function check(){
- const r=await api('');
- if(!r.permissions||!r.permissions.push)throw new Error('Token này chỉ đọc được, chưa có quyền ghi (Contents: Read and write).');
+ await api('');
+ // Thử ghi thật một blob rỗng (không tạo commit): chỉ thành công khi token có quyền Contents: Read and write
+ await api('/git/blobs',{method:'POST',body:JSON.stringify({content:'',encoding:'utf-8'})});
 }
 // Ghi data/<kind>.json và data/version.json trong cùng một commit
 async function publish(kind,fileName,data){
