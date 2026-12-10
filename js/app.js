@@ -53,7 +53,11 @@ function render(){
  const view=all?R.total:R.sum(shown.flatMap(g=>g.list));
  $('so').textContent=f0.format(view.ct/1e6)+' / '+f0.format(view.thcd/1e6);
  $('sop').textContent=view.ct>0?'THCD đạt '+f1.format(view.thcd/view.ct*100)+'% CT':'Chưa có chỉ tiêu';
- let n=`<p><b>Cách tính:</b> CT = TARGET SO. THN = doanh số ngày tạo đơn mới nhất. THCD = cộng dồn trong tháng. Tiến độ = THCD / CT (xanh nếu lớn hơn Timegone, đỏ nếu không; vạch đen trên thanh là Timegone). Cần Thêm = THCD − CT (số âm là còn thiếu). BQ/ngày = Cần Thêm / ngày còn lại. VPO BQ = THCD / số đơn hàng có doanh số. VIP = số khách VIP có mua / số khách VIP trên tuyến (RPT145). SMVL tính hay không theo ô "Gồm SMVL".</p>`;
+ if(!R.hasClose){$('cl').textContent='-';$('clp').textContent='Cần Import lại RPT061 (có cột Đã đóng đơn)'}
+ else{const ok=view.okO.size,tot=ok+view.lateO.size;
+  $('cl').textContent=f0.format(view.okV/1e6)+' / '+(tot?f1.format(ok/tot*100)+'%':'-');
+  $('clp').textContent=ok+' / '+tot+' đơn đạt (MIX_LE, bỏ đơn chưa đóng)'}
+ let n=`<p><b>Cách tính:</b> CT = TARGET SO. THN = doanh số ngày tạo đơn mới nhất. THCD = cộng dồn trong tháng. Tiến độ = THCD / CT (xanh nếu lớn hơn Timegone, đỏ nếu không; vạch đen trên thanh là Timegone). Cần Thêm = THCD − CT (số âm là còn thiếu). BQ/ngày = Cần Thêm / ngày còn lại. VPO BQ = THCD / số đơn hàng có doanh số. VIP = số khách VIP có mua / số khách VIP trên tuyến (RPT145). SMVL tính hay không theo ô "Gồm SMVL".</p><p><b>Doanh số / % đạt:</b> đơn đạt là đơn có ngày Đã đóng đơn không quá 2 ngày sau ngày tạo; đơn tạo thứ 6 đạt nếu đóng trước hoặc trong thứ 2 tuần kế tiếp; đơn tạo thứ 7 hoặc Chủ nhật đạt nếu đóng trước hoặc trong thứ 3 tuần kế tiếp. Doanh số là tổng giá trị các đơn đạt. % đạt = số đơn đạt / tổng số đơn, bỏ các đơn chưa có ngày Đã đóng đơn. Thẻ này chỉ tính đơn có Đội bán hàng = MIX_LE.</p>`;
  if(R.extra.length){const s=R.sum(R.extra);n+=`<p><b>Không có trong Turnover target:</b> ${R.extra.length} NVBH, THCD ${m(s.thcd)} triệu, không có chỉ tiêu. Doanh số này được cộng vào TỔNG NPP nên Tiến độ ở dòng đó cao hơn dòng "Cộng các SS có chỉ tiêu".</p>`}
  if(R.noMcp.length)n+=`<p><b>Không có danh sách khách trong RPT145:</b> ${R.noMcp.map(esc).join(', ')}.</p>`;
  if(!R.inMonth)n+=`<p class="neg">RPT061 không có đơn nào thuộc tháng ${esc(R.month)} của file chỉ tiêu.</p>`;
