@@ -34,3 +34,9 @@ Không gửi token cho người khác và không ghi token vào file trong repo.
 - Khi chép bản mã mới sau này, không ghi đè thư mục data/ (sẽ mất dữ liệu mới nhất).
 - Chạy trên VSCode: mở bằng Live Server. Trang đọc dữ liệu từ bản đã đưa lên GitHub Pages.
 - Repo công khai thì mọi người đều xem được dữ liệu trong data/.
+
+## Thẻ Doanh số / % đạt (đóng đơn đúng hạn)
+- Chỉ tính đơn có Đội bán hàng = MIX_LE; bỏ đơn chưa có ngày Đã đóng đơn.
+- Hạn đóng đơn = ngày làm việc thứ 2 sau ngày tạo đơn (không tính Chủ nhật và ngày nghỉ đã chọn).
+- Nút "Ngày nghỉ" chọn ngày nghỉ theo lịch, chỉ ảnh hưởng thẻ này.
+- RPT061 phải có cột "Đã đóng đơn" và "Mã NVBH"; RPT145 phải có cột "MÃ NVBH".

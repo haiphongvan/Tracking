@@ -48,3 +48,17 @@ tr.npp small{color:#fff!important}
 #token{font:inherit;padding:7px 10px;border:1px solid #cfd6e4;border-radius:6px;flex:1;min-width:200px}
 button:disabled{opacity:.5;cursor:default}
 @media print{.sync,#panel{display:none!important}}
+#clcard{position:relative}
+#hollbl{margin-top:6px;padding:3px 9px;font-size:12px;background:transparent;color:#fff;border:1px solid #8fa6c9}
+#hollbl:hover{border-color:#fff}
+#cal{position:absolute;z-index:20;left:0;top:100%;margin-top:6px;background:var(--card);color:var(--ink);border:1px solid #cfd6e4;border-radius:8px;padding:10px;box-shadow:0 6px 18px #0003;width:max-content}
+#cal[hidden]{display:none}
+#cal .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px;font-weight:700}
+#cal .head button{font-size:12px;padding:3px 8px}
+#cal .grid{display:grid;grid-template-columns:repeat(7,36px);gap:2px;text-align:center}
+#cal .grid b{font-size:11px;color:var(--mute);padding:2px 0}
+#cal .grid button{padding:6px 0;border:1px solid transparent;border-radius:6px;background:transparent}
+#cal .grid button:hover{background:#eef4ff}
+#cal .grid button.sun{color:var(--red);background:#f1f3f7;cursor:default}
+#cal .grid button.on{background:var(--navy);color:#fff;font-weight:700}
+@media print{#hollbl,#cal{display:none!important}}

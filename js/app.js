@@ -22,6 +22,9 @@ function sorted(list){
 }
 function render(){
  if(!Store.ready())return;
+ const mo=D.target.month,[hm,hy]=mo.split('/');
+ if(st.holMonth!==mo){st.holMonth=mo;try{st.hol=new Set(JSON.parse(localStorage.getItem('hpv-hol-card:'+mo))||[])}catch(e){st.hol=new Set()}}
+ st.holDates=new Set([...st.hol].map(d=>hy+'-'+hm.padStart(2,'0')+'-'+String(d).padStart(2,'0'))); // chỉ dùng cho thẻ Doanh số / % đạt
  R=Core.compute(D,st);
  const lastDay=R.last?+R.last.slice(8):0;
  cong=st.cong??Core.workdays(R.month);qua=st.qua??(lastDay?Core.workdays(R.month,lastDay):0);
@@ -31,6 +34,10 @@ function render(){
  $('tg').textContent=f1.format(tg*100)+'%';$('con').textContent=con;
  $('basis').value=st.basis;
  $('meta').textContent=`Tháng ${R.month} · THN là ngày ${dmy(R.last)} · Đơn vị: triệu đồng · ${st.basis==='after'?'Giá trị sau CK':'Giá trị trước CK'}`+(st.sub?' · Sub Division: '+st.sub:'');
+ {const dim=new Date(+hy,+hm,0).getDate(),lead=(new Date(+hy,+hm-1,1).getDay()+6)%7;let c=['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<b>${x}</b>`).join('')+'<span></span>'.repeat(lead);
+  for(let d=1;d<=dim;d++){const sun=new Date(+hy,+hm-1,d).getDay()===0;c+=`<button type="button" data-d="${d}" class="${sun?'sun':st.hol.has(d)?'on':''}" ${sun?'disabled title="Chủ nhật"':''} aria-pressed="${st.hol.has(d)}">${d}</button>`}
+  $('cal').innerHTML=`<div class="head"><span>Tháng ${esc(mo)}</span><button type="button" data-clear="1">Bỏ chọn tất cả</button></div><div class="grid">${c}</div>`;
+  $('cal').hidden=!st.calOpen;$('hollbl').textContent='Ngày nghỉ: '+(st.hol.size?[...st.hol].sort((a,b)=>a-b).join(', '):'không')+' ▾'}
  const n_=R.groups.filter(g=>!st.off.has(g.ss)).length;
  $('fsslbl').textContent='SS: '+(n_===R.groups.length?'Tất cả':n_+'/'+R.groups.length+' đã chọn')+' ▾';
  $('fss').innerHTML='<button type="button" data-all="1">Chọn tất cả</button> <button type="button" data-all="0">Bỏ chọn tất cả</button>'+R.groups.map(g=>`<label><input type="checkbox" value="${esc(g.ss)}" ${st.off.has(g.ss)?'':'checked'}> ${esc(g.id+' – '+g.name)}</label>`).join('');
@@ -42,7 +49,7 @@ function render(){
  shown.forEach(g=>(byName[g.name]=byName[g.name]||[]).push(g));
  shown.forEach(g=>{
   h+=row(g.total,'ss',g.noTarget?`${g.id} – ${g.name}`:`SS ${g.id} – ${g.name}`,g.list.length+' NVBH');
-  sorted(g.list).forEach((r,i)=>h+=row(r,'rep',`${i+1}. ${r.name}`,r.code));
+  sorted(g.list).forEach((r,i)=>h+=row(r,'rep',`${i+1}. ${r.name}`,r.emp||r.code));
   const same=byName[g.name];
   if(same.length>1&&same[same.length-1]===g)h+=row(R.sum(same.flatMap(x=>x.list)),'sum',`SUM ${g.name.split(' ').pop()} (${same.length} mã SS)`,'');
  });
@@ -53,7 +60,11 @@ function render(){
  const view=all?R.total:R.sum(shown.flatMap(g=>g.list));
  $('so').textContent=f0.format(view.ct/1e6)+' / '+f0.format(view.thcd/1e6);
  $('sop').textContent=view.ct>0?'THCD đạt '+f1.format(view.thcd/view.ct*100)+'% CT':'Chưa có chỉ tiêu';
- let n=`<p><b>Cách tính:</b> CT = TARGET SO. THN = doanh số ngày tạo đơn mới nhất. THCD = cộng dồn trong tháng. Tiến độ = THCD / CT (xanh nếu lớn hơn Timegone, đỏ nếu không; vạch đen trên thanh là Timegone). Cần Thêm = THCD − CT (số âm là còn thiếu). BQ/ngày = Cần Thêm / ngày còn lại. VPO BQ = THCD / số đơn hàng có doanh số. VIP = số khách VIP có mua / số khách VIP trên tuyến (RPT145). SMVL tính hay không theo ô "Gồm SMVL".</p>`;
+ if(!R.hasClose){$('cl').textContent='-';$('clp').textContent='Cần Import lại RPT061 (có cột Đã đóng đơn)'}
+ else{const ok=view.okO.size,tot=ok+view.lateO.size;
+  $('cl').textContent=f0.format(view.okV/1e6)+' / '+(tot?f1.format(ok/tot*100)+'%':'-');
+  $('clp').textContent=ok+' / '+tot+' đơn đạt (MIX_LE, bỏ đơn chưa đóng)'}
+ let n=`<p><b>Cách tính:</b> CT = TARGET SO. THN = doanh số ngày tạo đơn mới nhất. THCD = cộng dồn trong tháng. Tiến độ = THCD / CT (xanh nếu lớn hơn Timegone, đỏ nếu không; vạch đen trên thanh là Timegone). Cần Thêm = THCD − CT (số âm là còn thiếu). BQ/ngày = Cần Thêm / ngày còn lại. VPO BQ = THCD / số đơn hàng có doanh số. Mã NVBH hiển thị lấy từ RPT145 (TUYẾN BH = POS_CODE của Turnover target); doanh số RPT061 gắn theo Mã NVBH. VIP = số khách VIP có mua / số khách VIP trên tuyến (RPT145). SMVL tính hay không theo ô "Gồm SMVL".</p><p><b>Doanh số / % đạt:</b> đơn đạt là đơn có ngày Đã đóng đơn không quá 2 ngày sau ngày tạo; đơn tạo thứ 6 đạt nếu đóng trước hoặc trong thứ 2 tuần kế tiếp; đơn tạo thứ 7 hoặc Chủ nhật đạt nếu đóng trước hoặc trong thứ 3 tuần kế tiếp. Doanh số là tổng giá trị các đơn đạt. % đạt = số đơn đạt / tổng số đơn, bỏ các đơn chưa có ngày Đã đóng đơn. Thẻ này chỉ tính đơn có Đội bán hàng = MIX_LE. Ngày nghỉ chọn trong thẻ được tính như Chủ nhật (không đếm vào 2 ngày hạn đóng đơn) và chỉ ảnh hưởng thẻ này.</p>`;
  if(R.extra.length){const s=R.sum(R.extra);n+=`<p><b>Không có trong Turnover target:</b> ${R.extra.length} NVBH, THCD ${m(s.thcd)} triệu, không có chỉ tiêu. Doanh số này được cộng vào TỔNG NPP nên Tiến độ ở dòng đó cao hơn dòng "Cộng các SS có chỉ tiêu".</p>`}
  if(R.noMcp.length)n+=`<p><b>Không có danh sách khách trong RPT145:</b> ${R.noMcp.map(esc).join(', ')}.</p>`;
  if(!R.inMonth)n+=`<p class="neg">RPT061 không có đơn nào thuộc tháng ${esc(R.month)} của file chỉ tiêu.</p>`;
@@ -115,6 +126,11 @@ $('fss').onclick=e=>{const a=e.target.dataset.all;if(a==null)return;e.stopPropag
 document.addEventListener('click',e=>document.querySelectorAll('details[open]').forEach(d=>{if(e.target.isConnected&&!d.contains(e.target))d.open=false}));
 $('fsub').onchange=e=>{st.sub=e.target.value;render()};
 $('sort').onchange=e=>{st.sort=e.target.value;st.dir=1;render()};
+$('hollbl').onclick=()=>{st.calOpen=!st.calOpen;$('cal').hidden=!st.calOpen};
+$('cal').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.clear)st.hol.clear();else{const d=+b.dataset.d;st.hol.has(d)?st.hol.delete(d):st.hol.add(d)}
+ try{localStorage.setItem('hpv-hol-card:'+st.holMonth,JSON.stringify([...st.hol]))}catch(x){}render()};
+document.addEventListener('click',e=>{if(st.calOpen&&e.target.isConnected&&!e.target.closest('#clcard')){st.calOpen=false;$('cal').hidden=true}});
 $('smvl').onchange=e=>{st.smvl=e.target.checked;render()};
 $('pct').onchange=e=>{st.pct=e.target.checked;render()};
 $('stt').onchange=e=>{e.target.checked?st.excluded.delete(e.target.value):st.excluded.add(e.target.value);render()};
